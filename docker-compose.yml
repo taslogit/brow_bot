@@ -1,0 +1,144 @@
+version: '3.8'
+
+services:
+  # База данных PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: brow_bot_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: brow_bot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_INITDB_ARGS: "-E UTF8 --locale=ru_RU.UTF-8"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - brow_bot_network
+
+  # Redis для кеша
+  redis:
+    image: redis:7-alpine
+    container_name: brow_bot_redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - brow_bot_network
+
+  # Telegram бот
+  bot:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: brow_bot
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      webapp:
+        condition: service_started
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN}
+      MASTER_TELEGRAM_ID: ${MASTER_TELEGRAM_ID}
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/brow_bot
+      REDIS_URL: redis://redis:6379/0
+      BOT_USERNAME: ${BOT_USERNAME:-}
+      WEBAPP_URL: ${WEBAPP_URL:-http://localhost:8000}
+      WORK_START_HOUR: ${WORK_START_HOUR:-9}
+      WORK_END_HOUR: ${WORK_END_HOUR:-20}
+      APPOINTMENT_DURATION_MINUTES: ${APPOINTMENT_DURATION_MINUTES:-60}
+      REFERRAL_DISCOUNT_PERCENT: ${REFERRAL_DISCOUNT_PERCENT:-10}
+      REVIEW_DISCOUNT_PERCENT: ${REVIEW_DISCOUNT_PERCENT:-10}
+      NOTIFY_ON_NEW_APPOINTMENT: ${NOTIFY_ON_NEW_APPOINTMENT:-True}
+      NOTIFY_ON_CANCELLATION: ${NOTIFY_ON_CANCELLATION:-True}
+      NOTIFY_ON_REVIEW: ${NOTIFY_ON_REVIEW:-True}
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - brow_bot_network
+    healthcheck:
+      test: ["CMD-SHELL", "ps aux | grep '[p]ython run.py' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Web App (Mini App)
+  webapp:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: brow_bot_webapp
+    restart: unless-stopped
+    command: uvicorn webapp:app --host 0.0.0.0 --port 8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/brow_bot
+    env_file:
+      - .env
+    volumes:
+      - ./static:/app/static
+      - ./templates:/app/templates
+    ports:
+      - "8000:8000"
+    networks:
+      - brow_bot_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # Инициализация данных (запускается один раз)
+  init_data:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: brow_bot_init
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/brow_bot
+    command: sh -c "sleep 5 && python init_data.py"
+    profiles:
+      - init
+    networks:
+      - brow_bot_network
+
+networks:
+  brow_bot_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+
