@@ -1,0 +1,30 @@
+{
+  "name": "Ideal Brows - Запись на прием",
+  "short_name": "Ideal Brows",
+  "description": "Приложение для записи на прием к мастеру по бровям",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FF6B9D",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💅</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["beauty", "lifestyle"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Записаться",
+      "short_name": "Запись",
+      "description": "Быстрая запись на прием",
+      "url": "/?tab=services",
+      "icons": []
+    }
+  ]
+}
+

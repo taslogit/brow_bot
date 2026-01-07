@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ideal Brows - Запись на прием</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💅</text></svg>">
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#FF6B9D">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <!-- Pull to Refresh Indicator -->
+        <div class="pull-to-refresh" id="pullToRefresh">
+            <div class="pull-to-refresh-spinner"></div>
+            <div class="pull-to-refresh-text">Потяните для обновления</div>
+        </div>
+        
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">💅 Ideal Brows</h1>
+                <div class="user-info" id="userInfo"></div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab active" data-tab="services">Услуги</button>
+            <button class="tab" data-tab="appointments">Мои записи</button>
+            <button class="tab" data-tab="portfolio">Портфолио</button>
+            <button class="tab" data-tab="reviews">Отзывы</button>
+            <button class="tab" data-tab="chat">Чат</button>
+            <button class="tab" data-tab="profile">Профиль</button>
+            <button class="tab" data-tab="master" id="masterTab" style="display: none;">Мастер</button>
+        </nav>
+
+        <!-- Services Tab -->
+        <div class="tab-content active" id="services-tab">
+            <div class="section-header">
+                <h2>Наши услуги</h2>
+                <p class="subtitle">Выберите услугу для записи</p>
+                <button class="btn-icon search-toggle" onclick="toggleSearch()">🔍</button>
+            </div>
+            <div class="services-list" id="servicesList">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <!-- Appointments Tab -->
+        <div class="tab-content" id="appointments-tab">
+            <div class="section-header">
+                <h2>Мои записи</h2>
+                <div class="view-toggle">
+                    <button class="view-btn active" data-view="list" onclick="switchView('list')">📋 Список</button>
+                    <button class="view-btn" data-view="calendar" onclick="switchView('calendar')">📅 Календарь</button>
+                </div>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all" onclick="filterAppointments('all')">Все</button>
+                    <button class="filter-btn" data-filter="pending" onclick="filterAppointments('pending')">Ожидают</button>
+                    <button class="filter-btn" data-filter="confirmed" onclick="filterAppointments('confirmed')">Подтверждены</button>
+                    <button class="filter-btn" data-filter="completed" onclick="filterAppointments('completed')">Завершены</button>
+                </div>
+            </div>
+            <div class="appointments-container">
+                <div class="appointments-list" id="appointmentsList">
+                    <div class="loading">Загрузка...</div>
+                </div>
+                <div class="calendar-view" id="calendarView" style="display: none;">
+                    <div class="calendar-header">
+                        <button class="calendar-nav-btn" onclick="changeMonth(-1)">←</button>
+                        <h3 id="calendarMonth"></h3>
+                        <button class="calendar-nav-btn" onclick="changeMonth(1)">→</button>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Portfolio Tab -->
+        <div class="tab-content" id="portfolio-tab">
+            <div class="section-header">
+                <h2>Портфолио работ</h2>
+                <p class="subtitle">Наши лучшие работы</p>
+            </div>
+            <div class="portfolio-grid" id="portfolioGrid">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <!-- Reviews Tab -->
+        <div class="tab-content" id="reviews-tab">
+            <div class="section-header">
+                <h2>Отзывы клиентов</h2>
+                <button class="btn btn-primary" onclick="openReviewModal()" style="margin-top: 12px;">Оставить отзыв</button>
+            </div>
+            <div class="reviews-list" id="reviewsList">
+                <div class="loading">Загрузка...</div>
+            </div>
+        </div>
+
+        <!-- Chat Tab -->
+        <div class="tab-content" id="chat-tab">
+            <div class="section-header">
+                <h2>Чат с мастером</h2>
+            </div>
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="loading">Загрузка...</div>
+                </div>
+                <div class="chat-input-container">
+                    <input type="text" id="chatInput" placeholder="Напишите сообщение..." class="chat-input" onkeypress="if(event.key==='Enter') sendChatMessage()" />
+                    <button class="btn btn-primary" onclick="sendChatMessage()">Отправить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Master Tab -->
+        <div class="tab-content" id="master-tab">
+            <div class="section-header">
+                <h2>Панель мастера</h2>
+                <div class="master-tabs">
+                    <button class="master-tab-btn active" data-master-tab="stats" onclick="switchMasterTab('stats')">📊 Статистика</button>
+                    <button class="master-tab-btn" data-master-tab="appointments" onclick="switchMasterTab('appointments')">📅 Записи</button>
+                    <button class="master-tab-btn" data-master-tab="chat" onclick="switchMasterTab('chat')">💬 Чат</button>
+                    <button class="master-tab-btn" data-master-tab="portfolio" onclick="switchMasterTab('portfolio')">📸 Портфолио</button>
+                    <button class="master-tab-btn" data-master-tab="promocodes" onclick="switchMasterTab('promocodes')">🎫 Промокоды</button>
+                    <button class="master-tab-btn" data-master-tab="services" onclick="switchMasterTab('services')">💅 Услуги</button>
+                    <button class="master-tab-btn" data-master-tab="export" onclick="switchMasterTab('export')">📊 Экспорт</button>
+                </div>
+            </div>
+            
+            <!-- Master Stats Tab -->
+            <div class="master-tab-content active" id="master-stats-tab">
+                <div class="master-stats" id="masterStats">
+                    <div class="loading">Загрузка...</div>
+                </div>
+            </div>
+            
+            <!-- Master Appointments Tab -->
+            <div class="master-tab-content" id="master-appointments-tab">
+                <div class="master-appointments-controls">
+                    <div class="filter-group">
+                        <label>Дата:</label>
+                        <input type="date" id="masterDateFilter" onchange="loadMasterAppointments()" />
+                        <button class="btn btn-secondary btn-sm" onclick="clearMasterDateFilter()">Очистить</button>
+                    </div>
+                    <div class="filter-group">
+                        <label>Статус:</label>
+                        <select id="masterStatusFilter" onchange="loadMasterAppointments()">
+                            <option value="">Все</option>
+                            <option value="pending">Ожидают</option>
+                            <option value="confirmed">Подтверждены</option>
+                            <option value="completed">Завершены</option>
+                            <option value="cancelled">Отменены</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="master-appointments-list" id="masterAppointmentsList">
+                    <div class="loading">Загрузка...</div>
+                </div>
+            </div>
+            
+            <!-- Master Chat Tab -->
+            <div class="master-tab-content" id="master-chat-tab">
+                <div class="master-chat-list" id="masterChatList">
+                    <div class="loading">Загрузка...</div>
+                </div>
+            </div>
+            
+            <!-- Master Portfolio Tab -->
+            <div class="master-tab-content" id="master-portfolio-tab">
+                <div class="master-portfolio-controls">
+                    <button class="btn btn-primary" onclick="openAddPortfolioModal()">+ Добавить работу</button>
+                </div>
+                <div class="master-portfolio-list" id="masterPortfolioList">
+                    <div class="loading">Загрузка...</div>
+                </div>
+            </div>
+            
+            <!-- Master Promocodes Tab -->
+            <div class="master-tab-content" id="master-promocodes-tab">
+                <div class="master-promocodes-controls">
+                    <button class="btn btn-primary" onclick="openAddPromocodeModal()">+ Создать промокод</button>
+                </div>
+                <div class="master-promocodes-list" id="masterPromocodesList">
+                    <div class="loading">Загрузка...</div>
+                </div>
+            </div>
+            
+            <!-- Master Services Tab -->
+            <div class="master-tab-content" id="master-services-tab">
+                <div class="master-services-controls">
+                    <button class="btn btn-primary" onclick="openAddServiceModal()">+ Добавить услугу</button>
+                </div>
+                <div class="master-services-list" id="masterServicesList">
+                    <div class="loading">Загрузка...</div>
+                </div>
+            </div>
+            
+            <!-- Master Export Tab -->
+            <div class="master-tab-content" id="master-export-tab">
+                <div class="export-section">
+                    <h3>Экспорт записей</h3>
+                    <div class="export-controls">
+                        <div class="form-row">
+                            <label>С:</label>
+                            <input type="date" id="exportDateFrom" class="form-input" />
+                        </div>
+                        <div class="form-row">
+                            <label>По:</label>
+                            <input type="date" id="exportDateTo" class="form-input" />
+                        </div>
+                        <div class="export-buttons">
+                            <button class="btn btn-primary" onclick="exportAppointmentsData('csv')">📄 Экспорт CSV</button>
+                            <button class="btn btn-primary" onclick="exportAppointmentsData('excel')">📊 Экспорт Excel</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="export-section">
+                    <h3>Экспорт клиентов</h3>
+                    <div class="export-buttons">
+                        <button class="btn btn-primary" onclick="exportClientsData()">👥 Экспорт клиентов (CSV)</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Tab -->
+        <div class="tab-content" id="profile-tab">
+            <div class="section-header">
+                <h2>Профиль</h2>
+            </div>
+            <div class="profile-content" id="profileContent">
+                <div class="loading">Загрузка...</div>
+            </div>
+            <div class="profile-sections">
+                <div class="profile-section">
+                    <h3>Абонементы</h3>
+                    <div id="subscriptionsList" class="subscriptions-list">
+                        <div class="loading">Загрузка...</div>
+                    </div>
+                </div>
+                <div class="profile-section">
+                    <h3>Баллы лояльности</h3>
+                    <div id="loyaltyInfo" class="loyalty-info">
+                        <div class="loading">Загрузка...</div>
+                    </div>
+                </div>
+                <div class="profile-section">
+                    <h3>Промокод</h3>
+                    <div class="promo-code-input">
+                        <input type="text" id="promoCodeInput" placeholder="Введите промокод" />
+                        <button class="btn btn-primary" onclick="applyPromoCode()">Применить</button>
+                    </div>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <button class="btn btn-secondary" onclick="exportAppointments()">📥 Экспорт записей</button>
+                <button class="btn btn-secondary" onclick="changeLanguage()">🌐 Язык</button>
+            </div>
+        </div>
+
+        <!-- Booking Modal -->
+        <div class="modal" id="bookingModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modalServiceName">Запись на прием</h3>
+                    <button class="close-btn" onclick="closeBookingModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div id="dateSelection">
+                        <h4>Выберите дату</h4>
+                        <div class="dates-grid" id="datesGrid"></div>
+                    </div>
+                    <div id="timeSelection" style="display: none;">
+                        <h4>Выберите время</h4>
+                        <div class="times-grid" id="timesGrid"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeBookingModal()">Отмена</button>
+                    <button class="btn btn-primary" id="confirmBookingBtn" onclick="confirmBooking()" disabled>Подтвердить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Review Modal -->
+        <div class="modal" id="reviewModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Оставить отзыв</h3>
+                    <button class="close-btn" onclick="closeReviewModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="rating-selection">
+                        <h4>Оцените услугу</h4>
+                        <div class="stars-container" id="starsContainer">
+                            <span class="star" data-rating="1">⭐</span>
+                            <span class="star" data-rating="2">⭐</span>
+                            <span class="star" data-rating="3">⭐</span>
+                            <span class="star" data-rating="4">⭐</span>
+                            <span class="star" data-rating="5">⭐</span>
+                        </div>
+                        <div class="rating-text" id="ratingText">Выберите оценку</div>
+                    </div>
+                    <div class="review-text-input">
+                        <h4>Ваш отзыв (необязательно)</h4>
+                        <textarea id="reviewText" placeholder="Поделитесь своими впечатлениями..." rows="4"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeReviewModal()">Отмена</button>
+                    <button class="btn btn-primary" id="submitReviewBtn" onclick="submitReview()" disabled>Отправить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filter Bar -->
+        <div class="search-bar" id="searchBar" style="display: none;">
+            <input type="text" id="searchInput" placeholder="Поиск..." />
+            <button class="btn-icon" onclick="clearSearch()">✕</button>
+        </div>
+
+        <!-- Language Modal -->
+        <div class="modal" id="languageModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Выберите язык</h3>
+                    <button class="close-btn" onclick="closeLanguageModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="language-list">
+                        <button class="language-btn" onclick="setLanguage('ru')">🇷🇺 Русский</button>
+                        <button class="language-btn" onclick="setLanguage('en')">🇬🇧 English</button>
+                        <button class="language-btn" onclick="setLanguage('uk')">🇺🇦 Українська</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Portfolio Modal -->
+        <div class="modal" id="portfolioModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="portfolioModalTitle"></h3>
+                    <button class="close-btn" onclick="closePortfolioModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <img id="portfolioModalImage" src="" alt="" style="width: 100%; border-radius: var(--radius); margin-bottom: 16px;" />
+                    <p id="portfolioModalDescription"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙</button>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
+
